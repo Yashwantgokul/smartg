@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Emergency Contacts{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h2 class="mb-0 " style="display: flex; align-items: center; gap: 10px;">
+            <i class="fs-4 bi-telephone-fill text-primary"></i> 
+            <span>Emergency Voice Contacts</span>
+        </h2>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Name</th>
+                        <th>Role</th>
+                        <th>Phone Number</th>
+                        <th class="text-end pe-4">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for contact in contacts %}
+                    <tr class="align-middle" style="height: 60px;">
+                        <td class="ps-4">
+                            <span class="fw-bold">{{ contact.name }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-primary text-white p-2">{{ contact.role }}</span>
+                        </td>
+                        <td>
+                            <span class="font-monospace text-muted">{{ contact.phone_number }}</span>
+                        </td>
+                        <td class="text-end pe-4">
+                            <!-- We will add interactive status tracking here later when enabling the calling loop -->
+                            <span class="badge bg-success">Active / Call First</span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center py-4 text-muted">No contacts found in database.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    <i class="bi bi-info-circle-fill me-2"></i>
+    <strong>Note:</strong> Management of contacts is currently handled by the database. Adding new arbitrary numbers is disabled during the alpha release phase to conserve API limits. When an alert triggers, the system will execute an emergency voice call to the contacts defined above.
+</div>
+
+{% endblock %}

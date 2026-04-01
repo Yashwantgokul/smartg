@@ -1,0 +1,25 @@
+# Environment files
+*.env
+apis.env
+
+# Installation and Python specific
+__pycache__/
+.venv/
+venv/
+*.py[cod]
+*$py.class
+
+# Documents / PDFs
+*.pdf
+*.doc
+*.docx
+
+# Data, Logs and DBs
+*.db
+*.sqlite3
+smartg.db
+db_logs.txt
+
+# OS Generated
+.DS_Store
+Thumbs.db

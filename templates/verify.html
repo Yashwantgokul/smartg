@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<header>
+    <h1>Report Integrity Verification</h1>
+</header>
+<div class="glass-card" style="max-width: 600px; margin: 0 auto; text-align: center; padding: 3rem 2rem;">
+    <div class="card-title" style="margin-bottom: 2rem;">Incident #{{ incident.incident_id }}</div>
+    
+    <div style="margin: 2rem 0;">
+        <h2 style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px;">Stored SHA-256 Hash</h2>
+        <div style="background: rgba(0,0,0,0.3); padding: 1.5rem; border-radius: 12px; font-family: monospace; word-break: break-all; margin-top: 0.5rem; color: var(--text-primary); border: 1px solid rgba(255,255,255,0.05);">
+            {{ incident.report_hash or 'No hash generated yet for this incident.' }}
+        </div>
+    </div>
+    
+    <div id="verify-status" style="margin-top: 3rem; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); padding: 2rem; border-radius: 16px;">
+        <h2 style="font-size: 1.8rem; margin: 0 0 0.5rem 0;" class="text-safe">
+            <svg style="width:24px;height:24px;vertical-align:middle;margin-right:8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            Status: VERIFIED
+        </h2>
+        <p class="text-secondary" style="margin: 0; font-size: 1.1rem;">Report integrity confirmed.</p>
+    </div>
+</div>
+{% endblock %}

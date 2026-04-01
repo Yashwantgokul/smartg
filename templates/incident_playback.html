@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<header>
+    <h1>Incident Playback</h1>
+    <p class="text-secondary">Incident #{{ incident_id }} timeline reconstruction</p>
+</header>
+
+<div class="glass-card" style="position: relative;">
+    <div class="card-title">Gas Diffusion Simulation</div>
+    <canvas id="playbackCanvas"></canvas>
+    
+    <div class="controls">
+        <button id="btnPlay" class="btn">Play</button>
+        <button id="btnPause" class="btn" style="background: rgba(255,255,255,0.1);">Pause</button>
+        <button id="btnRestart" class="btn" style="background: var(--text-secondary);">Restart</button>
+        <input type="range" id="timelineSlider" min="0" max="0" value="0">
+    </div>
+    
+    <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <div class="text-secondary" style="font-size: 0.9rem; margin-bottom: 0.2rem;">Timestamp</div>
+            <div id="currentTime" style="font-size: 1.2rem; font-weight: 600;">00:00:00</div>
+        </div>
+        <div style="text-align: right;">
+            <div class="text-secondary" style="font-size: 0.9rem; margin-bottom: 0.2rem;">Concentration</div>
+            <div id="currentGas" class="value-large" style="font-size: 2rem; margin: 0;">0 ppm</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const incidentId = {{ incident_id }};
+    let playbackData = [];
+    let currentIndex = 0;
+    let playing = false;
+    let timer = null;
+    
+    const canvas = document.getElementById('playbackCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Fit canvas dynamically
+    canvas.width = canvas.parentElement.clientWidth - 48; // padding account
+    canvas.height = 400;
+    
+    const slider = document.getElementById('timelineSlider');
+    const currentTimeText = document.getElementById('currentTime');
+    const currentGasText = document.getElementById('currentGas');
+    
+    function drawFrame(index) {
+        if (!playbackData.length || index >= playbackData.length) return;
+        
+        const point = playbackData[index];
+        const gasValue = point.gas_value;
+        const timeStr = point.timestamp.split(' ')[1];
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // Draw room layout sketch
+        ctx.strokeStyle = "rgba(255,255,255,0.15)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(canvas.width/2 - 150, canvas.height/2 - 100, 300, 200);
+        ctx.fillStyle = "rgba(255,255,255,0.4)";
+        ctx.font = "14px Inter";
+        ctx.fillText("Sensor Origin", canvas.width/2 - 45, canvas.height/2 - 10);
+        
+        // Center dot
+        ctx.beginPath();
+        ctx.arc(canvas.width/2, canvas.height/2, 5, 0, 2*Math.PI);
+        ctx.fillStyle = "#fff";
+        ctx.fill();
+        
+        // Gas Diffusion Map
+        // radius = gas_value x diffusion_factor
+        let radius = gasValue * 0.5; 
+        if (radius > 350) radius = 350;
+        
+        let color = "rgba(16, 185, 129, 0.3)"; // safe
+        currentGasText.className = "text-safe";
+        if (gasValue >= 200) {
+            color = "rgba(245, 158, 11, 0.4)"; // warning
+            currentGasText.className = "text-warning";
+        }
+        if (gasValue >= 400) {
+            color = "rgba(239, 68, 68, 0.5)"; // critical
+            currentGasText.className = "text-critical";
+        }
+        
+        // Draw expanding gradient circle
+        let gradient = ctx.createRadialGradient(
+            canvas.width/2, canvas.height/2, 0,
+            canvas.width/2, canvas.height/2, radius
+        );
+        gradient.addColorStop(0, color.replace(/[\d.]+\)$/g, '0.8)')); // higher opacity at center
+        gradient.addColorStop(1, color.replace(/[\d.]+\)$/g, '0)')); // fade at edges
+        
+        ctx.beginPath();
+        ctx.arc(canvas.width/2, canvas.height/2, radius, 0, 2 * Math.PI);
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        
+        // Update UI Text
+        slider.value = index;
+        currentTimeText.textContent = timeStr;
+        currentGasText.textContent = gasValue + " ppm";
+    }
+    
+    function play() {
+        if (playing) return;
+        playing = true;
+        timer = setInterval(() => {
+            currentIndex++;
+            if (currentIndex >= playbackData.length) {
+                pause();
+                currentIndex = playbackData.length - 1;
+            }
+            drawFrame(currentIndex);
+        }, 300); // 300ms interval for faster playback
+    }
+    
+    function pause() {
+        playing = false;
+        clearInterval(timer);
+    }
+    
+    fetch('/api/playback/' + incidentId)
+        .then(res => res.json())
+        .then(data => {
+            playbackData = data.data;
+            if(playbackData.length > 0) {
+                slider.max = playbackData.length - 1;
+                drawFrame(0);
+            } else {
+                ctx.fillStyle = "rgba(255,255,255,0.5)";
+                ctx.font = "16px Inter";
+                ctx.fillText("No playback data recorded.", 20, 30);
+            }
+        });
+        
+    document.getElementById('btnPlay').onclick = play;
+    document.getElementById('btnPause').onclick = pause;
+    document.getElementById('btnRestart').onclick = () => {
+        pause();
+        currentIndex = 0;
+        drawFrame(0);
+        play();
+    };
+    
+    slider.oninput = (e) => {
+        pause();
+        currentIndex = parseInt(e.target.value);
+        drawFrame(currentIndex);
+    };
+    
+    window.addEventListener('resize', () => {
+        canvas.width = canvas.parentElement.clientWidth - 48;
+        drawFrame(currentIndex);
+    });
+</script>
+{% endblock %}

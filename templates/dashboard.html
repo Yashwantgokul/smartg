@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<header>
+    <h1>Dashboard</h1>
+</header>
+<div class="grid-cards">
+    <div class="glass-card">
+        <div class="card-title">System Status</div>
+        <div id="system-status" class="value-large text-safe">ONLINE</div>
+        <div class="card-subtitle text-secondary">All devices connected</div>
+    </div>
+    <div class="glass-card">
+        <div class="card-title">Active Incidents</div>
+        <div id="active-incidents" class="value-large text-accent">0</div>
+        <div class="card-subtitle text-secondary">No leaks detected</div>
+    </div>
+    <div class="glass-card">
+        <div class="card-title">Recent Alerts</div>
+        <div id="alert-count" class="value-large text-warning">0</div>
+        <div class="card-subtitle text-secondary">Last 24 hours</div>
+    </div>
+</div>
+
+<!-- Offline Alert Popup -->
+<div id="offline-popup" style="display: none; position: fixed; bottom: 2rem; right: 2rem; background: rgba(239, 68, 68, 0.9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 1.5rem; border-radius: 12px; border: 1px solid #fca5a5; box-shadow: 0 10px 25px rgba(239, 68, 68, 0.4); z-index: 1000; max-width: 350px; color: white;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+        <h3 style="margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            Device Offline
+        </h3>
+        <button onclick="document.getElementById('offline-popup').style.display='none'" style="background: none; border: none; color: white; cursor: pointer; opacity: 0.8;">&times;</button>
+    </div>
+    <div style="font-weight: 600; margin-bottom: 0.5rem;" id="offline-device-name">Device Name</div>
+    <div style="font-size: 0.9rem; opacity: 0.9;">The device has stopped sending data. Please check the sensor or restart the system.</div>
+</div>
+
+<div class="glass-card" style="margin-bottom: 2rem;">
+    <div class="card-title">Device Monitoring</div>
+    <table class="glass-table">
+        <thead>
+            <tr>
+                <th>Device ID</th>
+                <th>Location</th>
+                <th>Gas Level</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="device-table-body">
+            <tr>
+                <td colspan="5" style="text-align:center;" class="text-secondary">Loading...</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+    function updateDashboard() {
+        fetch('/api/dashboard/status')
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('device-table-body');
+                tbody.innerHTML = '';
+                
+                let maxGas = 0;
+                let activeCount = data.active_incidents ? data.active_incidents.length : 0;
+                
+                const sysStatus = document.getElementById('system-status');
+                if (activeCount > 0) {
+                    sysStatus.textContent = 'LEAK WARNING';
+                    sysStatus.className = 'value-large text-critical';
+                } else {
+                    sysStatus.textContent = 'ONLINE';
+                    sysStatus.className = 'value-large text-safe';
+                }
+                
+                document.getElementById('active-incidents').textContent = activeCount;
+                if (activeCount > 0) {
+                    document.getElementById('active-incidents').className = 'value-large text-critical';
+                    document.querySelector('#active-incidents + .card-subtitle').textContent = 'Emergency procedures active';
+                } else {
+                    document.getElementById('active-incidents').className = 'value-large text-accent';
+                    document.querySelector('#active-incidents + .card-subtitle').textContent = 'No leaks detected';
+                }
+                
+                document.getElementById('alert-count').textContent = data.recent_alerts ? data.recent_alerts.length : 0;
+                
+                if (data.devices.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;" class="text-secondary">No devices registered</td></tr>';
+                    return;
+                }
+                
+                let hasOfflineDevice = false;
+                
+                data.devices.forEach(d => {
+                    if (d.gas_level > maxGas) maxGas = d.gas_level;
+                    
+                    let row = document.createElement('tr');
+                    
+                    let isOffline = (d.status === 'OFFLINE');
+                    if (isOffline) {
+                        hasOfflineDevice = true;
+                        document.getElementById('offline-device-name').textContent = d.device_name + " (" + d.device_id + ")";
+                        document.getElementById('offline-popup').style.display = 'block';
+                    }
+                    
+                    let levelClass = isOffline ? 'text-secondary' : (d.gas_level >= 2000 ? 'text-critical' : (d.gas_level >= 1500 ? 'text-warning' : 'text-safe'));
+                    let gasDisplay = isOffline ? '-- ppm' : `${d.gas_level} ppm`;
+                    
+                    let statusBadge = isOffline ? '<span class="badge critical">OFFLINE</span>' :
+                                      (d.gas_level >= 2000 ? '<span class="badge critical">CRITICAL</span>' : 
+                                      (d.gas_level >= 1500 ? '<span class="badge warning">WARNING</span>' : 
+                                      '<span class="badge safe">ONLINE</span>'));
+                                      
+                    let isIncident = data.active_incidents && data.active_incidents.find(i => i.device === d.device_id);
+                    let actionBtn = isIncident ? `<a href="/playback/${isIncident.id}" class="badge warning" style="text-decoration:none;">View Incident</a>` : `-`;
+                    
+                    row.innerHTML = `
+                        <td><strong>${d.device_name}</strong><br><small class="text-secondary">${d.device_id}</small></td>
+                        <td>${d.location}</td>
+                        <td class="${levelClass}" style="font-size: 1.2rem; font-weight: 600;">${gasDisplay}</td>
+                        <td>${statusBadge}<br><small class="text-secondary" style="font-size:0.75rem;">Seen: ${d.last_seen || 'Never'}</small></td>
+                        <td>${actionBtn}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                // Hide popup if all devices come back online
+                if (!hasOfflineDevice && document.getElementById('offline-popup').style.display === 'block') {
+                    document.getElementById('offline-popup').style.display = 'none';
+                }
+            });
+    }
+
+    // Refresh every 2 seconds
+    updateDashboard();
+    setInterval(updateDashboard, 2000);
+</script>
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<header>
+    <h1>Device Map</h1>
+</header>
+<div class="glass-card" style="padding: 0; overflow: hidden; position: relative;">
+    <div id="map" style="height: 500px; width: 100%; border-radius: inherit;"></div>
+</div>
+
+<!-- Replace 'YOUR_API_KEY_HERE' with your actual Google Maps API key when ready -->
+<script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initMap" async defer></script>
+<script>
+    function initMap() {
+        var map = new google.maps.Map(document.getElementById('map'), {
+            zoom: 16,
+            center: {lat: 12.942714, lng: 80.2006724}, // Updated point
+            styles: [
+                {elementType: 'geometry', stylers: [{color: '#242f3e'}]},
+                {elementType: 'labels.text.stroke', stylers: [{color: '#242f3e'}]},
+                {elementType: 'labels.text.fill', stylers: [{color: '#746855'}]},
+                {
+                    featureType: 'administrative.locality',
+                    elementType: 'labels.text.fill',
+                    stylers: [{color: '#d59563'}]
+                },
+                {
+                    featureType: 'poi',
+                    elementType: 'labels.text.fill',
+                    stylers: [{color: '#d59563'}]
+                },
+                {
+                    featureType: 'poi.park',
+                    elementType: 'geometry',
+                    stylers: [{color: '#263c3f'}]
+                },
+                {
+                    featureType: 'poi.park',
+                    elementType: 'labels.text.fill',
+                    stylers: [{color: '#6b9a76'}]
+                },
+                {
+                    featureType: 'road',
+                    elementType: 'geometry',
+                    stylers: [{color: '#38414e'}]
+                },
+                {
+                    featureType: 'road',
+                    elementType: 'geometry.stroke',
+                    stylers: [{color: '#212a37'}]
+                },
+                {
+                    featureType: 'road',
+                    elementType: 'labels.text.fill',
+                    stylers: [{color: '#9ca5b3'}]
+                },
+                {
+                    featureType: 'road.highway',
+                    elementType: 'geometry',
+                    stylers: [{color: '#746855'}]
+                },
+                {
+                    featureType: 'road.highway',
+                    elementType: 'geometry.stroke',
+                    stylers: [{color: '#1f2835'}]
+                },
+                {
+                    featureType: 'road.highway',
+                    elementType: 'labels.text.fill',
+                    stylers: [{color: '#f3d19c'}]
+                },
+                {
+                    featureType: 'transit',
+                    elementType: 'geometry',
+                    stylers: [{color: '#2f3948'}]
+                },
+                {
+                    featureType: 'transit.station',
+                    elementType: 'labels.text.fill',
+                    stylers: [{color: '#d59563'}]
+                },
+                {
+                    featureType: 'water',
+                    elementType: 'geometry',
+                    stylers: [{color: '#17263c'}]
+                },
+                {
+                    featureType: 'water',
+                    elementType: 'labels.text.fill',
+                    stylers: [{color: '#515c6d'}]
+                },
+                {
+                    featureType: 'water',
+                    elementType: 'labels.text.stroke',
+                    stylers: [{color: '#17263c'}]
+                }
+            ]
+        });
+
+        const devices = [
+            {% for device in devices %}
+            {
+                name: '{{ device.device_name }}',
+                address: '{{ device.address }}',
+                lat: {{ device.latitude }},
+                lng: {{ device.longitude }},
+                status: '{{ device.status }}'
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ];
+
+        devices.forEach(function(device, index) {
+            var marker = new google.maps.Marker({
+                position: {lat: device.lat, lng: device.lng},
+                map: map,
+                title: device.name,
+                icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    fillColor: device.status === 'ONLINE' ? '#10b981' : '#f43f5e',
+                    fillOpacity: 1,
+                    strokeColor: '#ffffff',
+                    strokeWeight: 2,
+                    scale: 10
+                }
+            });
+
+            var infoWindow = new google.maps.InfoWindow({
+                content: `<div style="color: black;"><strong>${device.name}</strong><br>${device.address}<br>Status: ${device.status}</div>`
+            });
+
+            marker.addListener('click', function() {
+                infoWindow.open(map, marker);
+            });
+            
+            if (index === 0) {
+                map.setCenter({lat: device.lat, lng: device.lng});
+            }
+        });
+        
+        if (devices.length === 0) {
+            const noDevicesCard = document.createElement('div');
+            noDevicesCard.innerHTML = '<div style="background: rgba(15,23,42,0.8); color: white; padding: 10px; border-radius: 4px; position: absolute; top: 10px; left: 10px; z-index: 5;">No devices registered</div>';
+            document.getElementById('map').appendChild(noDevicesCard);
+        }
+    }
+</script>
+{% endblock %}

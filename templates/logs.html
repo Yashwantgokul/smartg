@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<header>
+    <h1>Sensor Logs</h1>
+    <p class="text-secondary">Recent telemetry from all devices</p>
+</header>
+
+<div class="glass-card">
+    <table class="glass-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Device</th>
+                <th>Gas Concentration</th>
+                <th>Timestamp</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for reading in readings %}
+            <tr>
+                <td>{{ reading.reading_id }}</td>
+                <td>{{ reading.device_id }}</td>
+                <td>
+                    <span class="{% if reading.gas_value >= 400 %}text-critical{% elif reading.gas_value >= 200 %}text-warning{% else %}text-safe{% endif %}" style="font-weight: 600;">
+                        {{ reading.gas_value }} ppm
+                    </span>
+                </td>
+                <td class="text-secondary">{{ reading.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4" style="text-align: center;" class="text-secondary">No readings recorded yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<header>
+    <h1>Incident Logs</h1>
+    <p class="text-secondary">Historical gas leak incidents</p>
+</header>
+
+<div class="glass-card">
+    <table class="glass-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Device</th>
+                <th>Timeframe</th>
+                <th>Peak Gas</th>
+                <th>Status</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for incident in incidents %}
+            <tr>
+                <td><strong>#{{ incident.incident_id }}</strong></td>
+                <td>{{ incident.device_id }}</td>
+                <td>
+                    <div style="font-size: 0.9rem;">
+                        <span class="text-secondary">Start:</span> {{ incident.start_time.strftime('%Y-%m-%d %H:%M:%S') }}<br>
+                        <span class="text-secondary">End:</span> {% if incident.end_time %}{{ incident.end_time.strftime('%Y-%m-%d %H:%M:%S') }}{% else %}<span class="text-accent">Ongoing</span>{% endif %}
+                    </div>
+                </td>
+                <td class="text-critical" style="font-weight: 600;">{{ incident.peak_gas_value }} ppm</td>
+                <td>
+                    {% if not incident.end_time %}
+                        <span class="badge critical">ACTIVE</span>
+                    {% else %}
+                        <span class="badge safe">RESOLVED</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div style="display: flex; gap: 8px;">
+                        <a href="/playback/{{ incident.incident_id }}" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.85rem; text-decoration: none;">Playback</a>
+                        {% if incident.report_path %}
+                        <a href="/verify/incident/{{ incident.incident_id }}" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.85rem; text-decoration: none; background: rgba(255,255,255,0.1);">Verify Report</a>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align: center;" class="text-secondary">No incidents recorded.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

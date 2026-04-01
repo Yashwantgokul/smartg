@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartG Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-title">SmartG System</div>
+        <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">Dashboard</a>
+        <a href="/map" class="nav-link {% if request.path == '/map' %}active{% endif %}">Device Map</a>
+        <a href="/logs" class="nav-link {% if request.path == '/logs' %}active{% endif %}">Sensor Logs</a>
+        <a href="/incidents" class="nav-link {% if request.path == '/incidents' %}active{% endif %}">Incident Logs</a>
+        <a href="/contacts" class="nav-link {% if request.path == '/contacts' %}active{% endif %}">Emergency Contacts</a>
+    </div>
+    <div class="main-content">
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>
